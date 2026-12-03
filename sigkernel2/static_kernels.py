@@ -21,7 +21,7 @@ class LinearKernel():
            Output: 
                   - matrix k(X^i_s,Y^i_t) of shape (batch, length_X, length_Y)
         """
-        return torch.bmm(self.scale*X, self.scale*Y.permute(0,2,1))
+        return torch.bmm(self.scale * X, self.scale * Y.transpose(1, 2))
 
     def Gram_matrix(self, X, Y):
         """Input: 
@@ -30,7 +30,32 @@ class LinearKernel():
            Output: 
                   - matrix k(X^i_s,Y^j_t) of shape (batch_X, batch_Y, length_X, length_Y)
         """
-        return torch.einsum('ipk,jqk->ijpq', X, Y)
+        return torch.einsum('ipk,jqk->ijpq', self.scale * X, self.scale * Y)
+    
+class PolynomialKernel():
+    """Linear kernel k: R^d x R^d -> R"""
+
+    def __init__(self, scale=1.0, d=1.0):
+        self.scale = scale
+        self.d = d
+        
+    def batch_kernel(self, X, Y):
+        """Input: 
+                  - X: torch tensor of shape (batch, length_X, dim),
+                  - Y: torch tensor of shape (batch, length_Y, dim)
+           Output: 
+                  - matrix k(X^i_s,Y^i_t) of shape (batch, length_X, length_Y)
+        """
+        return torch.bmm(self.scale * X, self.scale * Y.transpose(1, 2)).pow(self.d)
+
+    def Gram_matrix(self, X, Y):
+        """Input: 
+                  - X: torch tensor of shape (batch_X, length_X, dim),
+                  - Y: torch tensor of shape (batch_Y, length_Y, dim)
+           Output: 
+                  - matrix k(X^i_s,Y^j_t) of shape (batch_X, batch_Y, length_X, length_Y)
+        """
+        return torch.einsum('ipk,jqk->ijpq', self.scale * X, self.scale * Y).pow(self.d)
 
 
 class RBFKernel():

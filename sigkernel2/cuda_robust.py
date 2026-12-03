@@ -31,7 +31,7 @@ def sigkernel_norms2(M_inc, C, norms, len_x, n_anti_diagonals, M_sol, M_sol2, d_
     K3 = 1
 
     # Bisection method
-    for _ in range(9):
+    for _ in range(15):
         c = 0.5 * (a + b)
         
         for p in range(2, n_anti_diagonals):
@@ -67,7 +67,7 @@ def sigkernel_norms2(M_inc, C, norms, len_x, n_anti_diagonals, M_sol, M_sol2, d_
         C[block_id] = c    
     
     # Newton-Raphson iteration
-    """for _ in range(5):
+    for _ in range(5):
         for p in range(2, n_anti_diagonals):
             for l in range(L):
                 i = thread_id * L + l + 1
@@ -103,7 +103,7 @@ def sigkernel_norms2(M_inc, C, norms, len_x, n_anti_diagonals, M_sol, M_sol2, d_
             C[block_id] = c - (M_sol[block_id, 0, 0] - norms[block_id]) / M_sol2[block_id, 0, 0]
             c = C[block_id]
             
-        cuda.syncthreads()"""
+        cuda.syncthreads()
 
 @cuda.jit
 def sigkernel_norms(M_inc, C, norms, len_x, n_anti_diagonals, M_sol, M_sol2, d_order, L, N, rel_tol, abs_tol):

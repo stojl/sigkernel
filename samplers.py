@@ -31,14 +31,19 @@ class NonLinearSDE():
         return X.view(n, num_steps + 1, 1)[:,range(0, num_steps + 1, 2**thin),:], Y.view(n, num_steps + 1, -1)[:,range(0, num_steps + 1, 2**thin),:]
     
     @staticmethod
-    def thin(x, short_min=0.5, short_max=1):
+    def thin(x, short_min=0.5, short_max=1, same=True):
         x = x.clone()
         l = x.shape[1]
         n = x.shape[0]
         device = x.device
         short_min = math.ceil(l * short_min)
         short_max = math.ceil((l - 1) * short_max)
-        thin_int = torch.randint(short_min, short_max, (n,), device=device)
+        
+        if same:
+            thin_int = torch.zeros(n, device=device, dtype=torch.int32)
+            thin_int[:] = short_min - 1
+        else:
+            thin_int = torch.randint(short_min, short_max, (n,), device=device)
         for i in range(x.shape[0]):
             ii = torch.rand(l, device=device).argsort(dim=0)[:thin_int[i]].sort(dim=0).values
             x[i, :thin_int[i], :] = x[i, ii, :]
@@ -143,7 +148,7 @@ class sampler():
         
         self.basis = math.sqrt(2) * torch.cos(torch.pi * self.coef * self.ts)
         
-    def sample(self, n=30, m=0, garbage=0):
+    def sample(self, n=30, m=0, thin=0):
         m = self.p if m >= self.p else m
         
         xis = self.xi_dist.sample((n, self.p))
@@ -157,4 +162,4 @@ class sampler():
         X = (xis.view(n, self.p, 1) * self.basis).sum(dim=1).view(n, -1, 1)
         Y = (gams.view(n, self.p, 1) * self.basis).sum(dim=1).view(n, -1, 1)
                    
-        return X, Y
+        return X.view(n, self.l, 1)[:, range(0, self.l, 2**thin),:], Y.view(n, self.l, 1)[:, range(0, self.l, 2**thin),:]
